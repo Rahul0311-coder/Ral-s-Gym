@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Gym Pal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{background:#0b0b0b;color:white;font-family:-apple-system;padding:12px}
+.card{background:#171717;padding:12px;border-radius:14px;margin-top:12px}
+button,input{width:100%;padding:12px;margin-top:8px;border:none;border-radius:12px}
+button{background:#ff5a1f;color:white;font-weight:bold}
+.set{display:flex;justify-content:space-between;padding:6px 0}
+.small{color:#aaa;font-size:13px}
+</style>
+</head>
+
+<body>
+
+<h2>🏋️ Gym Pal</h2>
+
+<input id="day" placeholder="Workout Day (Monday – Push)">
+<button onclick="start()">Start Workout</button>
+
+<div id="app"></div>
+
+<script>
+let workout={day:"",muscles:[]};
+
+function start(){
+  workout.day=day.value;
+  render();
+}
+
+function addMuscle(){
+  const m=prompt("Muscle (Chest/Back/Legs)");
+  if(!m)return;
+  workout.muscles.push({name:m,exercises:[]});
+  render();
+}
+
+function addExercise(mi){
+  const e=prompt("Exercise name");
+  if(!e)return;
+  workout.muscles[mi].exercises.push({name:e,sets:[]});
+  render();
+}
+
+function addSet(mi,ei){
+  const w=+prompt("Weight");
+  const r=+prompt("Reps");
+  if(!w||!r)return;
+
+  saveHistory(workout.muscles[mi].exercises[ei].name,w,r);
+
+  workout.muscles[mi].exercises[ei].sets.push({w,r});
+  render();
+}
+
+function saveHistory(ex,w,r){
+  let h=JSON.parse(localStorage.getItem("history")||"{}");
+  if(!h[ex])h[ex]=[];
+  h[ex].push({w,r,date:Date.now()});
+  localStorage.setItem("history",JSON.stringify(h));
+}
+
+function getPR(ex){
+  let h=JSON.parse(localStorage.getItem("history")||"{}")[ex]||[];
+  if(h.length==0)return "";
+  let b=h.reduce((a,c)=>c.w>a.w||(c.w==a.w&&c.r>a.r)?c:a,h[0]);
+  return `PR ${b.w}kg × ${b.r}`;
+}
+
+function render(){
+  app.innerHTML=`
+    <div class="card">
+      <b>${workout.day}</b>
+      <button onclick="addMuscle()">+ Add Muscle</button>
+    </div>
+
+    ${workout.muscles.map((m,mi)=>`
+      <div class="card">
+        <b>${m.name}</b>
+        <button onclick="addExercise(${mi})">+ Exercise</button>
+
+        ${m.exercises.map((e,ei)=>`
+          <div class="card">
+            <b>${e.name}</b>
+            <div class="small">${getPR(e.name)}</div>
+            <button onclick="addSet(${mi},${ei})">+ Set</button>
+
+            ${e.sets.map((s,i)=>`
+              <div class="set">
+                <span>Set ${i+1}</span>
+                <span>${s.w}kg × ${s.r}</span>
+              </div>
+            `).join("")}
+          </div>
+        `).join("")}
+      </div>
+    `).join("")}
+  `;
+}
+</script>
+
+</body>
+</html>
